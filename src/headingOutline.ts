@@ -3,7 +3,7 @@ import { expandCollapsedAncestors, filterCollapsedEntries, filterHeadingListEntr
     type HeadingEntry, type HeadingFoldState } from "./headingTree";
 import { getDefaultSettings, type OutlineSettings } from "./defaultSettings";
 import { OutlineQuickSettings } from "./outlineQuickSettings";
-import { createOutlineFoldButton, createOutlineRow, setOutlineCurrent } from "./outlineView";
+import { setOutlinePopover, createOutlineFoldButton, createOutlineRow, setOutlineCurrent } from "./outlineView";
 import { filterCompletedTasks } from "./outline";
 import type { OpenInsertMenu } from "./outlineInsert";
 import type { OpenHeadingLevelMenu } from "./headingDock";
@@ -221,7 +221,7 @@ export class HeadingOutlineController {
     }
 
     private visible(editor: HeadingEditor) {
-        return editor.element.isConnected && !editor.element.closest('.fn__none, [hidden]') &&
+        return editor.element.isConnected && !editor.element.closest('.fn__none, [hidden], .block__popover') &&
             editor.content.getClientRects().length > 0;
     }
 
@@ -278,7 +278,8 @@ export class HeadingOutlineController {
     private onDocumentClick = (event: MouseEvent) => {
         if (!this.expanded || (this.menuOpen && !this.quickSettings.isOpen) || this.dragState?.dragging ||
             !(event.target instanceof Node) || this.panel.contains(event.target) ||
-            this.quickSettings.contains(event.target)) return;
+            this.quickSettings.contains(event.target) ||
+            (event.target instanceof Element && event.target.closest(".block__popover"))) return;
         this.setExpanded(false);
     };
 
@@ -452,6 +453,11 @@ export class HeadingOutlineController {
                 entry.kind === "paragraph" ? "#iconParagraph" :
                 entry.kind === "list" ? "#iconListItem" : `#iconH${entry.level}`);
             icon.append(use);
+            if (!this.editor?.preview) {
+                setOutlinePopover(icon, entry.id);
+                const marker = row.querySelector<HTMLSpanElement>(".outline-entry__marker");
+                if (marker) setOutlinePopover(marker, entry.id);
+            }
             row.insertBefore(icon, row.lastChild);
             if (collapsibleIds.has(entry.id)) {
                 const expanded = !effectiveCollapsedIds.has(entry.id) && visibleCollapsibleIds.has(entry.id);

@@ -5,7 +5,7 @@ import { getDefaultSettings, type OutlineSettings } from "./defaultSettings";
 import { OutlineQuickSettings } from "./outlineQuickSettings";
 import type { HeadingEditor } from "./headingOutline";
 import type { OpenInsertMenu } from "./outlineInsert";
-import { createOutlineFoldButton, createOutlineLabel, createOutlineListMarker, getOutlineTaskStatus } from "./outlineView";
+import { setOutlinePopover, createOutlineFoldButton, createOutlineLabel, createOutlineListMarker, getOutlineTaskStatus } from "./outlineView";
 import { filterCompletedTasks } from "./outline";
 import { applyListUpdateOperations, canDragListItem, createHeadingMovePlan, createListItemMovePlan,
     type HeadingDropPosition, type OutlineMoveOperation } from "./headingDrag";
@@ -75,6 +75,7 @@ export class HeadingOutlineDockView {
     public readonly rootElement = document.createElement("div");
     private header = document.createElement("div");
     private documentTitle = document.createElement("button");
+    private documentIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     private documentTitleText = document.createElement("span");
     private body = document.createElement("div");
     private status = document.createElement("div");
@@ -187,7 +188,7 @@ export class HeadingOutlineDockView {
         this.documentTitle.type = "button";
         this.documentTitle.className = "b3-list-item heading-outline-dock__document-title";
         this.documentTitle.hidden = true;
-        const documentIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const documentIcon = this.documentIcon;
         documentIcon.classList.add("b3-list-item__graphic", "heading-outline-dock__icon");
         documentIcon.setAttribute("aria-hidden", "true");
         const documentUse = document.createElementNS("http://www.w3.org/2000/svg", "use");
@@ -268,7 +269,7 @@ export class HeadingOutlineDockView {
     }
 
     private visible(editor: HeadingEditor) {
-        return editor.element.isConnected && !editor.element.closest('.fn__none, [hidden]') &&
+        return editor.element.isConnected && !editor.element.closest('.fn__none, [hidden], .block__popover') &&
             editor.content.getClientRects().length > 0;
     }
 
@@ -331,7 +332,8 @@ export class HeadingOutlineDockView {
     }
 
     private onEditorClick = (event: MouseEvent) => {
-        if (event.target instanceof HTMLElement && !this.rootElement.contains(event.target)) {
+        if (event.target instanceof HTMLElement && !this.rootElement.contains(event.target) &&
+            !event.target.closest(".block__popover")) {
             this.editorTargetElement = event.target;
             this.syncEditors(event.target);
             this.highlight(true, true);
@@ -495,6 +497,7 @@ export class HeadingOutlineDockView {
 
     private renderDocumentTitle() {
         this.documentTitle.hidden = !this.editor;
+        setOutlinePopover(this.documentIcon, this.editor?.preview ? undefined : this.editor?.rootID);
         const title = this.editor?.documentTitle?.trim() || "未命名文档";
         if (this.documentTitleText.textContent !== title) this.documentTitleText.textContent = title;
         this.documentTitle.title = `${title}\n点击返回文档顶部`;
@@ -573,7 +576,9 @@ export class HeadingOutlineDockView {
             const text = createOutlineLabel(entry, this.searchQuery,
                 "b3-list-item__text heading-outline-dock__text");
 
-            item.append(createOutlineListMarker(entry) || icon, text);
+            const marker = createOutlineListMarker(entry) || icon;
+            if (!this.editor.preview) setOutlinePopover(marker, entry.id);
+            item.append(marker, text);
             if (!entry.images?.length || entry.images.some(image => image.title)) {
                 item.title = movable ? `${entry.text}\n拖动可调整${sourceKind === "list" ? "列表项" : "标题"}顺序和层级` : entry.text;
             }

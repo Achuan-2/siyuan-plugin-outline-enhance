@@ -105,6 +105,7 @@ test("大纲增强 Dock：导出预览文档标题保持首位，正文顺序和
         const ids = () => Array.from(env.container.querySelectorAll<HTMLButtonElement>("button[data-id]"))
             .map(row => row.dataset.id);
         assert.deepEqual(ids(), ["doc1", "body-one", "body-two"]);
+        assert.equal(env.container.querySelector(".popover__block"), null);
         env.container.querySelector<HTMLButtonElement>('[data-outline-toggle="doc1"]')!.click();
         assert.deepEqual(ids(), ["doc1"]);
         env.container.querySelector<HTMLButtonElement>('[data-outline-toggle="doc1"]')!.click();
@@ -276,6 +277,8 @@ test("大纲增强 Dock：拖到标题中部后提交成为子标题的可撤销
         await settle();
         const source = env.container.querySelector<HTMLButtonElement>('button[data-id="h2"]')!;
         const target = env.container.querySelector<HTMLButtonElement>('button[data-id="h3"]')!;
+        assert.equal(source.querySelector(".popover__block")?.getAttribute("data-id"), "h2");
+        assert.equal(env.container.querySelector(".heading-outline-dock__document-title .popover__block")?.getAttribute("data-id"), "doc1");
         target.getBoundingClientRect = () => ({
             x: 40, y: 100, left: 40, right: 300, top: 100, bottom: 128, width: 260, height: 28, toJSON() {},
         });
@@ -971,5 +974,28 @@ test("大纲增强 Dock：显示并定位嵌入块里的列表项", async () => 
         row.dispatchEvent(event);
         assert.equal(event.defaultPrevented, true);
         assert.equal(env.menus.length, 0);
+    } finally { env.cleanup(); }
+});
+
+test("侧栏标题大纲：加载和编辑块浮窗时保留主文档大纲", async () => {
+    const env = setup();
+    try {
+        await settle();
+        const outline = env.container;
+        const icon = outline.querySelector('.popover__block[data-id="h1"]');
+        assert.ok(icon);
+        const popover = document.createElement("div");
+        popover.className = "block__popover";
+        const element = document.createElement("div");
+        const content = document.createElement("div");
+        element.append(content);
+        popover.append(element);
+        document.body.append(popover);
+        env.editors.push({ ...env.editors[0], element, content });
+        env.dock.syncEditors(element);
+        assert.ok(outline.contains(icon));
+        content.click();
+        env.dock.syncEditors();
+        assert.ok(outline.contains(icon));
     } finally { env.cleanup(); }
 });

@@ -171,13 +171,15 @@ export default class ListOutlinePlugin extends Plugin {
 
     private onProtyle = (event: CustomEvent<{ protyle: IProtyle }>) => {
         this.headingGutters?.syncEditors();
+        this.outline?.scheduleSync();
+        // 块浮窗也会发出编辑器加载事件，不能让它替换主文档大纲或刷新悬浮中的块标。
+        if (event.detail.protyle.element?.closest(".block__popover")) return;
         this.headingOutline?.syncEditors(event.detail.protyle.element);
         this.headingDock?.syncEditors(event.detail.protyle.element);
         if (event.type.startsWith("loaded-")) {
             this.headingOutline?.scheduleRefresh();
             this.headingDock?.scheduleRefresh();
         }
-        this.outline?.scheduleSync();
     };
 
     private onWorkspaceMessage = (event: CustomEvent<{ cmd: string }>) => {

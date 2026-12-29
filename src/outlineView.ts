@@ -1,6 +1,19 @@
 import type { OutlineEntry } from "./outline";
 import { highlightOutlineLabel } from "./outlineInline";
 
+/** 思源通过全局鼠标事件识别块标并打开原生编辑浮窗。 */
+export function setOutlinePopover(icon: SVGSVGElement | HTMLSpanElement, blockId?: string) {
+    icon.classList.toggle("popover__block", !!blockId);
+    if (blockId) {
+        icon.dataset.id = blockId;
+        // 避免继承整行的悬浮提示，遮挡编辑浮窗。
+        icon.setAttribute("title", "");
+    } else {
+        delete icon.dataset.id;
+        icon.removeAttribute("title");
+    }
+}
+
 export function getOutlineTaskStatus(entry: OutlineEntry): string {
     if (entry.listType !== "task") return "";
     const marker = entry.taskMarker || " ";

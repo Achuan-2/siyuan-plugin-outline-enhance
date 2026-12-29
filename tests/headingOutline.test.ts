@@ -63,6 +63,8 @@ test("悬浮大纲增强：无文档启动和定时同步不报错，打开再�
         await settle();
         assert.equal(env.panel.hidden, false);
         assert.equal(env.panel.querySelectorAll("button[data-id]").length, 4);
+        assert.equal(env.panel.querySelectorAll(".popover__block").length, 4);
+        assert.ok(env.panel.querySelector('button[data-id="h3"] > svg.popover__block[data-id="h3"]'));
 
         env.editors.length = 0;
         env.controller.syncEditors();
@@ -1074,5 +1076,30 @@ test("大纲增强右键菜单关闭后保持展开，点击外部收起", async
         assert.equal(env.panel.classList.contains("list-outline-floating--expanded"), true);
         env.win.document.body.click();
         assert.equal(env.panel.classList.contains("list-outline-floating--expanded"), false);
+    } finally { env.cleanup(); }
+});
+
+test("悬浮标题大纲：加载和编辑块浮窗时保留主文档大纲", async () => {
+    const env = setup();
+    try {
+        await settle();
+        const outline = env.panel;
+        outline.querySelector<HTMLButtonElement>(".heading-outline-floating__toggle")!.click();
+        const icon = outline.querySelector('.popover__block[data-id="h1"]');
+        assert.ok(icon);
+        const popover = document.createElement("div");
+        popover.className = "block__popover";
+        const element = document.createElement("div");
+        const content = document.createElement("div");
+        element.append(content);
+        popover.append(element);
+        document.body.append(popover);
+        env.editors.push({ ...env.editors[0], element, content });
+        env.controller.syncEditors(element);
+        assert.ok(outline.contains(icon));
+        content.click();
+        env.controller.syncEditors();
+        assert.ok(outline.contains(icon));
+        assert.ok(outline.classList.contains("list-outline-floating--expanded"));
     } finally { env.cleanup(); }
 });
